@@ -1,4 +1,4 @@
-name: Build Maca Android APK
+name: Build Maca Localhost Shell APK
 
 on:
   push:
@@ -23,10 +23,20 @@ jobs:
       - name: Generate Android scaffolding
         run: flutter create --platforms=android --org com.maca.app --project-name maca .
 
-      - name: Configure Dark Native Splash, App Label & Internet Permission
+      - name: Configure Cleartext Localhost, Dark Launch & App Label
         run: |
-          sed -i 's/android:label="maca"/android:label="Maca"/g' android/app/src/main/AndroidManifest.xml
-          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          python3 - << 'PYEOF'
+          p = "android/app/src/main/AndroidManifest.xml"
+          with open(p, "r") as f:
+              s = f.read()
+          s = s.replace('android:label="maca"', 'android:label="Maca"')
+          if 'android.permission.INTERNET' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application\n        android:usesCleartextTraffic="true"', 1)
+          with open(p, "w") as f:
+              f.write(s)
+          PYEOF
           cat << 'EOF' > android/app/src/main/res/drawable/launch_background.xml
           <?xml version="1.0" encoding="utf-8"?>
           <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
@@ -47,8 +57,8 @@ jobs:
       - name: Build Release APK
         run: flutter build apk --release
 
-      - name: Upload Maca APK
+      - name: Upload Maca Localhost Shell APK
         uses: actions/upload-artifact@v4
         with:
-          name: maca-v2-apk
+          name: maca-localhost-shell-apk
           path: build/app/outputs/flutter-apk/app-release.apk
