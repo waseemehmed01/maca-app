@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../screens/splash_screen.dart';
 import '../screens/intro_slides_screen.dart';
 import '../screens/auth_screen.dart';
+import '../screens/profile_setup_screen.dart';
+import '../screens/home_shell_screen.dart';
 
 CustomTransitionPage<void> _macaTransition(
   GoRouterState state,
@@ -11,7 +13,7 @@ CustomTransitionPage<void> _macaTransition(
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 300),
+    transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 260),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
@@ -52,6 +54,16 @@ final GoRouter appRouter = GoRouter(
       path: '/auth',
       pageBuilder: (context, state) =>
           _macaTransition(state, const AuthScreen()),
+    ),
+    GoRoute(
+      path: '/setup',
+      pageBuilder: (context, state) =>
+          _macaTransition(state, const ProfileSetupScreen()),
+    ),
+    GoRoute(
+      path: '/home',
+      pageBuilder: (context, state) =>
+          _macaTransition(state, const HomeShellScreen()),
     ),
   ],
 );

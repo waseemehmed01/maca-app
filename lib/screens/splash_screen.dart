@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../theme/maca_theme.dart';
+import '../widgets/ambient_mesh_bg.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -18,14 +19,15 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _fadeIn;
   late final Animation<double> _scaleIn;
-  String _statusText = 'Connecting to Kashmir campuses...';
+  String _statusText = 'Syncing Kashmir campuses...';
+  bool _isLive = false;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 950),
     );
     _fadeIn = CurvedAnimation(parent: _controller, curve: Curves.easeOutExpo);
     _scaleIn = Tween<double>(begin: 0.92, end: 1.0).animate(_fadeIn);
@@ -42,16 +44,22 @@ class _SplashScreenState extends State<SplashScreen>
         final data = jsonDecode(res.body);
         final count = data['campuses_seeded'] ?? 327;
         if (mounted) {
-          setState(() => _statusText = '$count Kashmir Campuses Live');
+          setState(() {
+            _isLive = true;
+            _statusText = '$count Kashmir Campuses Live';
+          });
         }
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _statusText = '327 Kashmir Campuses Ready');
+        setState(() {
+          _isLive = false;
+          _statusText = '327 Kashmir Campuses Ready';
+        });
       }
     }
 
-    await Future.delayed(const Duration(milliseconds: 2200));
+    await Future.delayed(const Duration(milliseconds: 2400));
     if (mounted) {
       context.go('/intro');
     }
@@ -65,119 +73,111 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.0, -0.2),
-            radius: 1.15,
-            colors: [
-              MacaColors.midnightIndigo,
-              MacaColors.obsidian,
-            ],
-          ),
-        ),
-        child: Stack(
-          children: [
-            // Ambient glow orb
-            Positioned(
-              top: -80,
-              right: -60,
-              child: Container(
-                width: 240,
-                height: 240,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: MacaColors.twilightViolet.withValues(alpha: 0.16),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -90,
-              left: -60,
-              child: Container(
-                width: 240,
-                height: 240,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: MacaColors.crimsonCoral.withValues(alpha: 0.14),
-                ),
-              ),
-            ),
-            Center(
-              child: FadeTransition(
+      backgroundColor: MacaColors.obsidian,
+      body: AmbientMeshBg(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const Spacer(),
+              FadeTransition(
                 opacity: _fadeIn,
                 child: ScaleTransition(
                   scale: _scaleIn,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Uses locked opening GIF if placed at assets/maca_splash.gif
-                      Image.asset(
-                        'assets/maca_splash.gif',
-                        width: 240,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => _buildFallbackWordmark(),
-                      ),
-                      const SizedBox(height: 28),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: MacaColors.crimsonCoral,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _statusText,
-                            style: const TextStyle(
-                              color: MacaColors.mutedText,
-                              fontSize: 13,
-                              letterSpacing: 0.3,
-                            ),
+                  child: Center(
+                    child: Container(
+                      width: screenWidth * 0.82,
+                      constraints: const BoxConstraints(maxWidth: 340),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(32),
+                        boxShadow: [
+                          BoxShadow(
+                            color: MacaColors.crimsonCoral.withValues(alpha: 0.16),
+                            blurRadius: 48,
+                            spreadRadius: 2,
                           ),
                         ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(32),
+                        child: Image.asset(
+                          'assets/maca_splash.gif',
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => _buildFallbackLogo(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              // Live Join / Campus Status FOMO Pill
+              FadeTransition(
+                opacity: _fadeIn,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.12),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _isLive
+                              ? MacaColors.mintPulse
+                              : MacaColors.crimsonCoral,
+                          boxShadow: [
+                            BoxShadow(
+                              color: (_isLive
+                                      ? MacaColors.mintPulse
+                                      : MacaColors.crimsonCoral)
+                                  .withValues(alpha: 0.6),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        _statusText,
+                        style: const TextStyle(
+                          color: MacaColors.iceWhite,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildFallbackWordmark() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [
-              MacaColors.iceWhite,
-              MacaColors.crimsonCoral,
-              MacaColors.twilightViolet,
-            ],
-          ).createShader(bounds),
-          child: const Text(
-            'maca',
-            style: TextStyle(
-              fontSize: 58,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1.5,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
+  Widget _buildFallbackLogo() {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      color: MacaColors.midnightIndigo,
+      child: Image.asset(
+        'assets/maca_logo.jpg',
+        width: 180,
+        height: 180,
+        fit: BoxFit.cover,
+      ),
     );
   }
 }
